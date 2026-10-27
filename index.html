@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ピアノ音感トレーニング</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:center;padding:18px;background:#fffaf0;color:#29251f}
+h1{font-size:25px}button{font-size:19px;padding:12px 15px;margin:5px;border:1px solid #c9bca6;border-radius:12px;background:#fff}
+.main{background:#f4dfb8}.stats{display:flex;justify-content:center;gap:12px;margin:18px 0}
+.stat{background:#fff;border-radius:12px;padding:12px;min-width:115px;box-shadow:0 1px 4px #ddd}
+.num{font-size:28px;font-weight:bold}#result{min-height:28px;font-size:19px;font-weight:600}
+.small{font-size:13px;color:#655d53}
+</style>
+</head>
+<body>
+<h1>🎹 ピアノ音感トレーニング</h1>
+<p>鳴った音を聴いて、音名を当てよう！</p>
+<div class="stats">
+ <div class="stat">🏆 正解数<div class="num" id="total">0</div></div>
+ <div class="stat">🔥 連続正解<div class="num" id="streak">0</div></div>
+</div>
+<button class="main" onclick="newQuestion()">🎲 問題を出す</button>
+<button onclick="replayNote()">🔁 もう一度聴く</button>
+<div id="choices" style="margin:18px auto;max-width:420px"></div>
+<p id="result">「問題を出す」を押してスタート！</p>
+<button onclick="speakAnswer()">🗣️ 答えを聞く</button>
+<p class="small">記録はこのブラウザに保存されます。</p>
+<button onclick="resetStats()" style="font-size:14px;padding:8px">記録をリセット</button>
+<script>
+const notes=[
+{name:"ド",freq:261.63},{name:"レ",freq:293.66},{name:"ミ",freq:329.63},
+{name:"ファ",freq:349.23},{name:"ソ",freq:392.00},{name:"ラ",freq:440.00},{name:"シ",freq:493.88}
+];
+let answer=null,audio=null,answered=false;
+let total=Number(localStorage.getItem("earTotal")||0);
+let streak=Number(localStorage.getItem("earStreak")||0);
+updateStats();
+function playPiano(freq){
+ const C=window.AudioContext||window.webkitAudioContext;
+ if(!audio)audio=new C();
+ audio.resume().then(()=>{
+  const now=audio.currentTime;
+  [{r:1,v:.75},{r:2,v:.25},{r:3,v:.12},{r:4,v:.06}].forEach(p=>{
+   const osc=audio.createOscillator(),gain=audio.createGain();
+   osc.type="sine";osc.frequency.value=freq*p.r;
+   gain.gain.setValueAtTime(.0001,now);
+   gain.gain.linearRampToValueAtTime(p.v*.22,now+.008);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+1.8);
+   osc.connect(gain);gain.connect(audio.destination);
+   osc.start(now);osc.stop(now+1.85);
+  });
+ });
+}
+function newQuestion(){
+ answer=notes[Math.floor(Math.random()*notes.length)];answered=false;
+ document.getElementById("result").textContent="何の音かな？";
+ const box=document.getElementById("choices");box.innerHTML="";
+ notes.forEach(note=>{
+  const b=document.createElement("button");b.textContent=note.name;
+  b.onclick=()=>checkAnswer(note);box.appendChild(b);
+ });
+ playPiano(answer.freq);
+}
+function replayNote(){
+ if(!answer){document.getElementById("result").textContent="先に「問題を出す」を押してね！";return;}
+ playPiano(answer.freq);
+}
+function checkAnswer(note){
+ if(!answer||answered)return;answered=true;
+ if(note.name===answer.name){total++;streak++;document.getElementById("result").textContent="🎉 正解！ "+answer.name;}
+ else{streak=0;document.getElementById("result").textContent="惜しい！ 正解は「"+answer.name+"」だよ。";}
+ localStorage.setItem("earTotal",total);localStorage.setItem("earStreak",streak);updateStats();
+}
+function updateStats(){document.getElementById("total").textContent=total;document.getElementById("streak").textContent=streak;}
+function speakAnswer(){
+ if(!answer){document.getElementById("result").textContent="先に「問題を出す」を押してね！";return;}
+ if(!("speechSynthesis"in window)){document.getElementById("result").textContent="このブラウザでは読み上げが使えないようです。";return;}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance("答えは、"+answer.name+"です");u.lang="ja-JP";speechSynthesis.speak(u);
+}
+function resetStats(){
+ if(confirm("正解数と連続正解数をリセットしますか？")){
+ total=0;streak=0;localStorage.setItem("earTotal",0);localStorage.setItem("earStreak",0);updateStats();
+ }
+}
+</script>
+</body>
+</html>
