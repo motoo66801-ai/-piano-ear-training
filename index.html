@@ -98,6 +98,14 @@
     <option value="F">Fメジャー（ヘ長調）</option>
   </select>
   <p class="small">選んだキーの音階から出題されるよ。</p>
+
+  <label for="octaveSelect" style="margin-top:14px;">🎹 音の高さ</label>
+  <select id="octaveSelect">
+    <option value="0">通常（中央のド付近）</option>
+    <option value="-12" selected>1オクターブ下</option>
+    <option value="-24">2オクターブ下</option>
+  </select>
+  <p class="small">高く感じる場合は、1オクターブ下がおすすめ。</p>
 </div>
 
 <div class="stats">
@@ -224,7 +232,8 @@ function chooseScale() {
 function newQuestion() {
   const scale = chooseScale();
   const degree = Math.floor(Math.random() * 7);
-  const midi = 60 + scale.root + majorIntervals[degree];
+  const octaveOffset = Number(document.getElementById("octaveSelect").value);
+  const midi = 60 + scale.root + majorIntervals[degree] + octaveOffset;
   const freq = 440 * Math.pow(2, (midi - 69) / 12);
 
   answer = {
